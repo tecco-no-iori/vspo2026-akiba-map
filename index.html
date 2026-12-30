@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-xYJdsxf03vy7fWwMGv8eZHlqFZaRocOaXxaoVhjh+1Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-7vRFrDS0DuzUc6pRIFS+jRzI1mTBn1TliU2Ka/UafR4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>アキバ街めぐりマップ</title>
 <meta name="description" content="秋葉原のコラボ店とのぼりを地図で探して、行った所をチェックできる非公式ファンメイドのマップです。">
@@ -157,7 +157,7 @@ const F=[['all','すべて'],['nb','のぼり'],['stamp','スタンプ'],['food'
 const $=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),KEY='akiba-map-v1',by=Object.fromEntries(D.map(d=>[d.i,d]));
 const isShop=d=>/shop|stamp|food/.test(d.t);
 let S={v:{},c:{},m:{},n:{},h:0},f='all',who='',sel='',page='map';
-const clean=o=>{const r={v:{},c:{},m:{},n:{},h:o&&o.h?1:0};if(!o||typeof o!=='object')return r;for(const k of['v','c','n'])for(const i in o[k]||{})if(by[i]&&o[k][i]&&(k!=='n'||by[i].nb))r[k][i]=1;for(const i in o.m||{})if(by[i]&&Array.isArray(o.m[i])){const a=o.m[i].filter(x=>M.includes(x));if(a.length)r.m[i]=[...new Set(a)]}return r};
+const clean=o=>{const r={v:{},c:{},m:{},n:{},h:o&&o.h?1:0};if(!o||typeof o!=='object')return r;for(const k of['v','c','n'])for(const i in o[k]||{})if(Object.hasOwn(by,i)&&o[k][i]&&(k!=='n'||by[i].nb))r[k][i]=1;for(const i in o.m||{})if(Object.hasOwn(by,i)&&Array.isArray(o.m[i])){const a=o.m[i].filter(x=>M.includes(x));if(a.length)r.m[i]=[...new Set(a)]}return r};
 let TS=0;try{const o=JSON.parse(localStorage.getItem(KEY));S=clean(o);TS=+o?.t||0}catch(x){}
 if(!S.h)f='nb';const save=()=>{TS=Date.now();try{localStorage.setItem(KEY,JSON.stringify({...S,t:TS}))}catch(x){}cloud.edit()};
 const has=o=>['v','c','n','m'].some(k=>Object.keys(o[k]).length),code=()=>'AKB1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
@@ -223,8 +223,13 @@ else if(a.m){const l=S.m[sel]||[];S.m[sel]=l.includes(a.m)?l.filter(n=>n!==a.m):
 else if(b.id==='hd'){S.h=S.h?0:1;if(S.h&&f==='nb')f='all';save();all()}else if(b.id==='lb'){sel='';draw();sheet();leg(1)}else if(b.id==='lx'){leg(0);$('lb').focus()}else if(b.id==='sx'){sel='';draw();sheet()}else if(b.id==='sv')visit(sel);else if(b.id==='sc'){S.c[sel]?delete S.c[sel]:S.c[sel]=1;save();sheet()}
 else if(b.id==='cp'){copy(code(),'控えのコードをコピーしました');cloud.seen()}else if(b.id==='wc'){copy(code(),'コピーしました。メモ帳などに貼っておいてください').then(k=>{if(!k)go('day')});cloud.seen()}else if(b.id==='wx')cloud.seen();
 else if(b.id==='cx'){const t=D.filter(d=>S.n[d.i]||S.m[d.i]).map(d=>d.n+': '+[...new Set([...(S.n[d.i]?[d.nb]:[]),...(S.m[d.i]||[])])].join('、')).join('\n');t?copy(t+'\n（非公式・自分で見つけた記録）','見つけた一覧をコピーしました'):say('まだ記録がありません。店の画面でメンバーを選んでください')}
-else if(b.id==='ib'){try{const t=$('im').value.trim();if(!t.startsWith('AKB1:'))throw 0;const o=clean(JSON.parse(decodeURIComponent(escape(atob(t.slice(5))))));Object.assign(S.v,o.v);Object.assign(S.c,o.c);Object.assign(S.n,o.n);for(const i in o.m)S.m[i]=[...new Set([...(S.m[i]||[]),...o.m[i]])];save();all();$('im').value='';say('記録を合わせました')}catch(x){say('コードを読み取れませんでした。全体を貼り付けてください')}}});
-const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);say(ok);return 1}catch(x){$('im').value=t;$('im').select();say('自動でコピーできないため、下の欄に表示しました')}};
+else if(b.id==='ib'){const[o,e]=dec($('im').value);if(!o)return say(e);Object.assign(S.v,o.v);Object.assign(S.c,o.c);Object.assign(S.n,o.n);for(const i in o.m)S.m[i]=[...new Set([...(S.m[i]||[]),...o.m[i]])];save();all();$('im').value='';say('記録を合わせました（お店 '+Object.keys(o.v).length+'、のぼり '+Object.keys(o.n).length+'）')}});
+/* コピー: 新旧2通りを試し、どちらもだめなら下の欄に表示する */
+const copy=async(t,ok)=>{let k=0;const p=navigator.clipboard?navigator.clipboard.writeText(t).then(()=>1,()=>0):0,e=document.createElement('textarea');e.value=t;e.readOnly=true;e.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.append(e);e.select();e.setSelectionRange(0,t.length);try{k=document.execCommand('copy')}catch(x){}e.remove();if(await p||k){say(ok);return 1}$('im').value=t;$('im').select();say('コピーできませんでした。下の欄の文字を長押しして、すべて選んでコピーしてください')};
+/* 控えのコードを読む。前後の文字、改行、全角、2回貼り、先頭の欠けがあっても読み取る */
+const dec=x=>{const t=x.normalize('NFKC').replace(/[\s\u200b-\u200f\u2060\ufeff\u00ad]/g,'');if(!t)return[0,'コードが入っていません。控えのコードを貼り付けてください'];
+let hit=0;for(const q of t.split(/AKB1:|(?=eyJ2Ijp7)/i)){let c=(q.match(/^[A-Za-z0-9+/]+/)||[''])[0];if(!c.startsWith('eyJ'))continue;hit=1;if(c.length%4===1)c=c.slice(0,-1);try{const r=atob(c),m=r.match(/^\{.*?"h":[01]\}/s),o=clean(JSON.parse(decodeURIComponent(escape(m?m[0]:r))));return has(o)?[o]:[0,'このコードには記録が入っていません。記録のある画面でコピーし直してください']}catch(y){}}
+return[0,hit?'コードが途中で切れています。もう一度、全体をコピーしてください':'控えのコードではないようです。「AKB1:」で始まる文字を貼り付けてください']};
 $('q').addEventListener('input',list);
 const h=window.claude?.hot;h?.snapshot?.(()=>({page,f,who,sel,q:$('q').value,im:$('im').value}));
 const start=d=>{if(d){f=F.some(x=>x[0]===d.f)?d.f:f;who=M.includes(d.who)?d.who:'';sel=by[d.sel]?d.sel:'';$('q').value=d.q||'';$('im').value=d.im||'';if($('p-'+d.page))page=d.page}all();go(page)};
